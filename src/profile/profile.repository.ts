@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import type { UserStore } from './profile.types.js';
+import type { SettingsRecord, UserStore } from './profile.types.js';
+
+const defaultSettings = (): SettingsRecord => ({
+  notificationsEnabled: true,
+  smsNotifications: true,
+  biometricEnabled: false,
+  twoFactorEnabled: false,
+  hideBalances: false,
+  theme: 'system',
+});
 
 @Injectable()
 export class ProfileRepository {
@@ -54,14 +63,7 @@ export class ProfileRepository {
           createdAt: now,
         },
       ],
-      settings: {
-        notificationsEnabled: true,
-        smsNotifications: true,
-        biometricEnabled: false,
-        twoFactorEnabled: false,
-        hideBalances: false,
-        theme: 'system',
-      },
+      settings: defaultSettings(),
       sessions: [
         {
           id: 'ses_001',
@@ -80,6 +82,24 @@ export class ProfileRepository {
           isCurrent: false,
         },
       ],
+    });
+  }
+
+  createUser(user: { id: string; email: string; name?: string }): void {
+    const now = new Date().toISOString();
+    this.store.set(user.id, {
+      profile: {
+        id: user.id,
+        fullName: user.name ?? user.email.split('@')[0],
+        email: user.email,
+        language: 'uz',
+        createdAt: now,
+        updatedAt: now,
+      },
+      kyc: { status: 'unverified' },
+      cards: [],
+      settings: defaultSettings(),
+      sessions: [],
     });
   }
 

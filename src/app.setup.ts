@@ -14,7 +14,6 @@ export function configureApp(app: INestApplication): void {
     .setDescription('Click Bank server API — Profile, KYC, Cards, Settings & Sessions')
     .setVersion('1.0')
     .addBearerAuth()
-    .addApiKey({ type: 'apiKey', name: 'x-user-id', in: 'header' }, 'x-user-id')
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig);

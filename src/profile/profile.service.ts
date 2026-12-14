@@ -29,6 +29,11 @@ import type {
 export class ProfileService {
   constructor(private readonly repository: ProfileRepository) {}
 
+  /** Called once at registration so every signed-up user has a profile. */
+  createProfile(user: { id: string; email: string; name?: string }): void {
+    this.repository.createUser(user);
+  }
+
   getProfile(userId: string): ProfileResponse {
     const user = this.requireUser(userId);
     return this.toProfileResponse(user);
@@ -192,7 +197,7 @@ export class ProfileService {
     const { profile, kyc, cards } = user;
     return {
       id: profile.id,
-      phoneNumber: profile.phoneNumber,
+      phoneNumber: profile.phoneNumber ?? null,
       fullName: profile.fullName,
       username: profile.username ?? null,
       email: profile.email ?? null,

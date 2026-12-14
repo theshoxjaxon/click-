@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,16 +8,28 @@ import { configureApp } from '../src/app.setup.js';
 
 describe('ProfileController (e2e)', () => {
   let app: INestApplication;
-  const authHeader = { 'x-user-id': 'usr_demo_001' };
+  let authHeader: { Authorization: string };
+
+  const signUp = async (email: string, name: string) => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email, password: 'password123', name })
+      .expect(201);
+    return { Authorization: `Bearer ${res.body.accessToken as string}` };
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PasswordHasher)
+      .useValue(new PasswordHasher({ logN: 10 }))
+      .compile();
 
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+    authHeader = await signUp('azizbek@example.com', 'Azizbek Karimov');
   });
 
   afterAll(async () => {
@@ -27,6 +40,32 @@ describe('ProfileController (e2e)', () => {
     await request(app.getHttpServer()).get('/profile').expect(401);
   });
 
+  it('does not trust a bare user id in x-user-id or the Bearer token', async () => {
+    await request(app.getHttpServer())
+      .get('/profile')
+      .set('x-user-id', 'usr_demo_001')
+      .expect(401);
+    await request(app.getHttpServer())
+      .get('/profile')
+      .set('Authorization', 'Bearer usr_demo_001')
+      .expect(401);
+  });
+
+  it('keeps each user data private', async () => {
+    const other = await signUp('other@example.com', 'Other User');
+    await request(app.getHttpServer())
+      .post('/profile/cards')
+      .set(other)
+      .send({ cardNumber: '9860 1111 2222 3333', expiry: '01/30', holderName: 'Other User' })
+      .expect(201);
+
+    const mine = await request(app.getHttpServer()).get('/profile').set(authHeader).expect(200);
+    const theirs = await request(app.getHttpServer()).get('/profile').set(other).expect(200);
+    expect(mine.body.id).not.toBe(theirs.body.id);
+    expect(mine.body.cardsCount).toBe(0);
+    expect(theirs.body.cardsCount).toBe(1);
+  });
+
   it('GET /profile returns the user profile', async () => {
     const res = await request(app.getHttpServer())
       .get('/profile')
@@ -34,8 +73,9 @@ describe('ProfileController (e2e)', () => {
       .expect(200);
 
     expect(res.body).toMatchObject({
-      id: 'usr_demo_001',
-      phoneNumber: '+998901234567',
+      id: expect.any(String),
+      email: 'azizbek@example.com',
+      phoneNumber: null,
       fullName: 'Azizbek Karimov',
       language: 'uz',
       kycStatus: 'unverified',
@@ -92,7 +132,7 @@ describe('ProfileController (e2e)', () => {
       .get('/profile/cards')
       .set(authHeader)
       .expect(200);
-    expect(listRes.body).toHaveLength(2);
+    expect(listRes.body).toHaveLength(0);
 
     const addRes = await request(app.getHttpServer())
       .post('/profile/cards')
@@ -107,6 +147,7 @@ describe('ProfileController (e2e)', () => {
 
     expect(addRes.body.maskedNumber).toBe('8600 **** **** 9012');
     expect(addRes.body.cardType).toBe('UZCARD');
+    expect(addRes.body.isDefault).toBe(true);
     const cardId = addRes.body.id as string;
 
     const defaultRes = await request(app.getHttpServer())
@@ -164,16 +205,11 @@ describe('ProfileController (e2e)', () => {
       .get('/profile/sessions')
       .set(authHeader)
       .expect(200);
-    expect(res.body).toHaveLength(2);
+    expect(res.body).toEqual([]);
 
     await request(app.getHttpServer())
-      .delete('/profile/sessions/ses_001')
+      .delete('/profile/sessions/ses_missing')
       .set(authHeader)
-      .expect(400);
-
-    await request(app.getHttpServer())
-      .delete('/profile/sessions/ses_002')
-      .set(authHeader)
-      .expect(204);
+      .expect(404);
   });
 });

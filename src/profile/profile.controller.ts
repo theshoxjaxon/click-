@@ -7,10 +7,9 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { type AuthenticatedUser, CurrentUser, ProfileAuthGuard } from './profile.guard.js';
+import { CurrentUser } from '@nestjs/authentication';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AddCardDto,
   addCardSchema,
@@ -28,115 +27,113 @@ import { ProfileService } from './profile.service.js';
 
 @ApiTags('Profile')
 @ApiBearerAuth()
-@ApiSecurity('x-user-id')
-@UseGuards(ProfileAuthGuard)
 @Controller('profile')
 export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 
   @Get()
   @ApiOperation({ summary: 'Get current user profile' })
-  getProfile(@CurrentUser() user: AuthenticatedUser) {
-    return this.profileService.getProfile(user.id);
+  getProfile(@CurrentUser('id') userId: string) {
+    return this.profileService.getProfile(userId);
   }
 
   @Patch()
   @ApiOperation({ summary: 'Update profile details' })
   updateProfile(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Body({ schema: updateProfileSchema }) body: UpdateProfileDto,
   ) {
-    return this.profileService.updateProfile(user.id, body);
+    return this.profileService.updateProfile(userId, body);
   }
 
   @Get('kyc')
   @ApiOperation({ summary: 'Get KYC verification status' })
-  getKyc(@CurrentUser() user: AuthenticatedUser) {
-    return this.profileService.getKyc(user.id);
+  getKyc(@CurrentUser('id') userId: string) {
+    return this.profileService.getKyc(userId);
   }
 
   @Post('kyc/submit')
   @HttpCode(200)
   @ApiOperation({ summary: 'Submit passport and PINFL for KYC verification' })
   submitKyc(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Body({ schema: submitKycSchema }) body: SubmitKycDto,
   ) {
-    return this.profileService.submitKyc(user.id, body);
+    return this.profileService.submitKyc(userId, body);
   }
 
   @Get('cards')
   @ApiOperation({ summary: 'List linked bank cards (masked)' })
-  getCards(@CurrentUser() user: AuthenticatedUser) {
-    return this.profileService.getCards(user.id);
+  getCards(@CurrentUser('id') userId: string) {
+    return this.profileService.getCards(userId);
   }
 
   @Post('cards')
   @ApiOperation({ summary: 'Link a new bank card' })
   addCard(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Body({ schema: addCardSchema }) body: AddCardDto,
   ) {
-    return this.profileService.addCard(user.id, body);
+    return this.profileService.addCard(userId, body);
   }
 
   @Patch('cards/:cardId/default')
   @ApiOperation({ summary: 'Set default bank card' })
   setDefaultCard(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Param('cardId', { schema: idParamSchema }) cardId: string,
   ) {
-    return this.profileService.setDefaultCard(user.id, cardId);
+    return this.profileService.setDefaultCard(userId, cardId);
   }
 
   @Delete('cards/:cardId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Remove a linked bank card' })
   removeCard(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Param('cardId', { schema: idParamSchema }) cardId: string,
   ) {
-    this.profileService.removeCard(user.id, cardId);
+    this.profileService.removeCard(userId, cardId);
   }
 
   @Get('settings')
   @ApiOperation({ summary: 'Get app & security settings' })
-  getSettings(@CurrentUser() user: AuthenticatedUser) {
-    return this.profileService.getSettings(user.id);
+  getSettings(@CurrentUser('id') userId: string) {
+    return this.profileService.getSettings(userId);
   }
 
   @Patch('settings')
   @ApiOperation({ summary: 'Update app & security settings' })
   updateSettings(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Body({ schema: updateSettingsSchema }) body: UpdateSettingsDto,
   ) {
-    return this.profileService.updateSettings(user.id, body);
+    return this.profileService.updateSettings(userId, body);
   }
 
   @Post('security/pin')
   @HttpCode(200)
   @ApiOperation({ summary: 'Set or change security PIN code' })
   changePin(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Body({ schema: changePinSchema }) body: ChangePinDto,
   ) {
-    return this.profileService.changePin(user.id, body);
+    return this.profileService.changePin(userId, body);
   }
 
   @Get('sessions')
   @ApiOperation({ summary: 'List active device sessions' })
-  getSessions(@CurrentUser() user: AuthenticatedUser) {
-    return this.profileService.getSessions(user.id);
+  getSessions(@CurrentUser('id') userId: string) {
+    return this.profileService.getSessions(userId);
   }
 
   @Delete('sessions/:sessionId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Revoke a non-current session' })
   revokeSession(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser('id') userId: string,
     @Param('sessionId', { schema: idParamSchema }) sessionId: string,
   ) {
-    this.profileService.revokeSession(user.id, sessionId);
+    this.profileService.revokeSession(userId, sessionId);
   }
 }

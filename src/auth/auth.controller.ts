@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
 import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { z } from 'zod';
+import { ProfileService } from '../profile/profile.service.js';
 import { CredentialsService } from './credentials.service.js';
 import type { User } from './users.repository.js';
 
@@ -28,12 +30,14 @@ export class AuthController {
   constructor(
     private readonly credentials: CredentialsService,
     private readonly tokens: TokenService,
+    private readonly profiles: ProfileService,
   ) {}
 
   @Public()
   @Post('register')
   async register(@Body({ schema: registerSchema }) body: RegisterDto) {
     const user = await this.credentials.register(body.email, body.password, body.name);
+    this.profiles.createProfile(user);
     const tokenPair = await this.tokens.issue(user.id, { method: 'password' });
     return { user, ...tokenPair };
   }
@@ -70,6 +74,7 @@ export class AuthController {
     await this.tokens.revoke(body.refreshToken);
   }
 
+  @ApiBearerAuth()
   @Get('me')
   me(@CurrentUser() user: User) {
     return user;

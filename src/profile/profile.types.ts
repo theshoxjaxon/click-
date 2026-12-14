@@ -5,7 +5,7 @@ export type CardType = 'UZCARD' | 'HUMO' | 'VISA' | 'MASTERCARD';
 
 export interface ProfileRecord {
   id: string;
-  phoneNumber: string;
+  phoneNumber?: string;
   fullName: string;
   username?: string;
   email?: string;
@@ -68,7 +68,7 @@ export interface UserStore {
 
 export interface ProfileResponse {
   id: string;
-  phoneNumber: string;
+  phoneNumber: string | null;
   fullName: string;
   username: string | null;
   email: string | null;
