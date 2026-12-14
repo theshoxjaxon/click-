@@ -3,7 +3,7 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { AuthModule } from './auth/auth.module.js';
+
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -17,13 +17,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'click',
     }),
-    AuthenticationModule.forRoot({
-      accessToken: {
-        key: process.env.JWT_SECRET ?? 'dev-only-secret-change-in-production-32b',
-        ttl: '15m',
-      },
-    }),
-    AuthModule,
+
   ],
   controllers: [AppController],
   providers: [AppService],
